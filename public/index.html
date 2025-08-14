@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>密室逃脫 - 聊天記錄</title>
+  <style>
+    html,
+    body {
+      height: 100dvh;
+      min-height: 100dvh;
+      max-height: 100dvh;
+      width: 100vw;
+      min-width: 100vw;
+      max-width: 100vw;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f5f5f5;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 登入頁面樣式 */
+    .login-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #06c755;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .login-box {
+      background-color: white;
+      width: 80%;
+      max-width: 350px;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    .login-box img {
+      width: 60px;
+      margin-bottom: 15px;
+    }
+
+    .login-box h2 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+      /* 修正超出問題 */
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 12px;
+      background-color: #06c755;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .login-error {
+      color: red;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* LINE介面樣式 */
+    .chat-container {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 500px;
+      margin: 0 auto;
+      width: 100vw;
+      background-color: #fff;
+    }
+
+    .chat-header {
+      background-color: #06c755;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .back-btn {
+      position: absolute;
+      left: 15px;
+      font-size: 20px;
+    }
+
+    .chat-header h1 {
+      flex: 1;
+      font-size: 18px;
+    }
+
+    .chat-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 15px;
+      background-color: #e6e5eb;
+    }
+
+    .date-divider {
+      text-align: center;
+      margin: 15px 0;
+      color: #888;
+      font-size: 12px;
+    }
+
+    .message {
+      margin-bottom: 15px;
+      max-width: 70%;
+      position: relative;
+    }
+
+    .message.received {
+      align-self: flex-start;
+      margin-right: auto;
+    }
+
+    .message.sent {
+      align-self: flex-end;
+      margin-left: auto;
+    }
+
+    .message-time {
+      font-size: 10px;
+      color: #888;
+      margin-top: 2px;
+      margin-bottom: 5px;
+    }
+
+    .message-sender {
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .message-content {
+      padding: 10px;
+      border-radius: 15px;
+      word-wrap: break-word;
+    }
+
+    .received .message-content {
+      background-color: white;
+      border: 1px solid #ddd;
+    }
+
+    .sent .message-content {
+      background-color: #5cce8e;
+      color: white;
+    }
+
+    .message-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 10px;
+    }
+
+    .message-group.received {
+      align-items: flex-start;
+    }
+
+    .message-group.sent {
+      align-items: flex-end;
+    }
+
+    .blocked-notice {
+      text-align: center;
+      background-color: rgba(255, 0, 0, 0.05);
+      padding: 10px;
+      margin: 15px auto;
+      border-radius: 5px;
+      color: #d9534f;
+      max-width: 80%;
+    }
+
+    .chat-footer {
+      display: flex;
+      padding: 10px;
+      background-color: #f5f5f5;
+      border-top: 1px solid #ddd;
+      align-items: center;
+    }
+
+    .message-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      margin-right: 10px;
+      height: 200px;
+      font-size: 14px;
+      min-height: 80px;
+      /* max-height: 500px; */
+      resize: vertical;
+    }
+
+    .send-btn {
+      background-color: #06c755;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+
+    /* 訊息已發送的提示 */
+    .message-sent-notice {
+      display: none;
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      z-index: 10;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 登入頁面 -->
+  <div class="login-container" id="loginContainer">
+    <div class="login-box">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/4/41/LINE_logo.svg" alt="LINE Logo">
+      <h2>請輸入密碼</h2>
+      <input type="password" id="passwordInput" placeholder="請輸入密碼">
+      <button id="loginBtn">登入</button>
+      <div class="login-error" id="loginError">密碼錯誤，請重試</div>
+    </div>
+  </div>
+
+  <!-- LINE聊天介面 -->
+  <div class="chat-container" id="chatContainer">
+    <div class="chat-header">
+      <span class="back-btn">←</span>
+      <h1>小雅</h1>
+    </div>
+
+    <div class="chat-body" id="chatBody">
+      <!-- 聊天訊息將從JavaScript動態生成 -->
+    </div>
+
+    <div class="chat-footer">
+      <textarea class="message-input" id="messageInput"
+        placeholder="輸入訊息...">小雅，我不知道你還會不會看我的訊息，但我真的憋不住了，得跟你說這些話，不然我會瘋掉。還記得我們在湖邊散步那晚嗎？你笑得超可愛，說要一起去看全世界的星星。我當時心跳超快，覺得有你在，什麼都可能。怎麼會想到後來全搞砸了…
+我真的太笨了，超級後悔。那次你生日，我忙社團忙到忘了去，你準備了好多驚喜，我卻連個道歉都拖拖拉拉。看到你失望的樣子，我心裡難受，但嘴上還是硬撐，裝沒事。為什麼我當時沒馬上跑去找你，抱著你說對不起？
+最蠢的是那次誤會。看到你手機裡的「保險套」「潤滑液」，我腦子炸了，以為你在搞什麼。我沒聽你解釋，直接發飆，說了一堆傷你的話。分手那句話脫口而出，我自己都嚇到。你說那是幫閨蜜準備派對的惡搞道具，我卻不信，還覺得你心虛。為什麼我就是不相信你？
+小雅，分手後我每天都在想你。想你幫我整理筆記的樣子，想你在我考試前傳的加油貼圖，想你做的那個超好吃的便當。這些畫面像放電影一樣在我腦袋裡轉，然後就想到我有多混蛋。是我太自以為是，總覺得自己沒錯，還用雙標要求你。我甚至沒好好珍惜你，每次都讓你失望。
+我現在才懂，你為我付出了多少。我好恨自己，恨到晚上睡不著，滿腦子都是你。我知道我之前超囉嗦，老愛跟你抬槓，還老犯錯。但我真的想改，我想變成那個能讓你開心的人。我會認真聽你說，不再隨便插話；我會把你的喜好記在心裡，不會再忘你生日；我會相信你，給你全部的信任。
+小雅，能不能再給我一次機會？我知道我錯得離譜，可能不值得你原諒。但我真的好愛你，愛到心都碎了。我不想放棄我們的故事，不想讓這段愛變成遺憾。如果你可以考慮，哪怕一點點，我也會用全部力氣證明我能改。拜託你，回我一句話，好嗎？不管你怎麼決定，我都會尊重你。但我得說，我好想你，真的好想。</textarea>
+      <button class="send-btn" id="sendBtn">傳送</button>
+    </div>
+  </div>
+
+  <div class="message-sent-notice" id="messageSentNotice">訊息已發送</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // 常數和變數
+      const PASSWORD = "514";
+      const loginContainer = document.getElementById('loginContainer');
+      const chatContainer = document.getElementById('chatContainer');
+      const chatBody = document.getElementById('chatBody');
+      const messageInput = document.getElementById('messageInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const loginBtn = document.getElementById('loginBtn');
+      const passwordInput = document.getElementById('passwordInput');
+      const loginError = document.getElementById('loginError');
+      const messageSentNotice = document.getElementById('messageSentNotice');
+      let messageSent = false;
+
+      // 聊天訊息資料
+      const messages = [
+        {
+          date: "2024/03/15",
+          messages: [
+            { time: "20:12", sender: "小明", content: "寶貝 湖邊散步好浪漫 答應我以後每年都一起來好不好？" },
+            { time: "20:15", sender: "小雅", content: "哈哈哈哈 好啊！不過你得先答應不遲到 不然我可不等你 (ゝ∀･)⌒☆" }
+          ]
+        },
+        {
+          date: "2024/06/20",
+          messages: [
+            { time: "14:30", sender: "小雅", content: "明天的生日你會來吧？我準備了好多驚喜！" },
+            { time: "14:35", sender: "小明", content: "阿阿阿抱歉 社團有活動 可能要晚點 抱歉啦😅" },
+            { time: "14:40", sender: "小雅", content: "…好吧，沒事，你忙完再說。" }
+          ]
+        },
+        {
+          date: "2024/06/21",
+          messages: [
+            { time: "23:45", sender: "小雅", content: "你今天真的沒來…我等了你好久" },
+            { time: "23:50", sender: "小明", content: "真的對不起 社團拖太晚了…我明天補償你好不好？" },
+            { time: "23:55", sender: "小雅", content: "算了，睡吧。" }
+          ]
+        },
+        {
+          date: "2024/09/10",
+          messages: [
+            { time: "19:22", sender: "小雅", content: "我在幫閨蜜準備生日派對 買了保險套跟潤滑液當惡搞道具 超好笑😂" },
+            { time: "19:25", sender: "小明", content: "啥？！你在搞什麼？這些東西是開玩笑的嗎？" },
+            { time: "19:28", sender: "小雅", content: "哈哈哈哈 當然是道具啦！別想歪 是整人用的😝" },
+            { time: "19:30", sender: "小明", content: "…真的？感覺怪怪的。" }
+          ]
+        },
+        {
+          date: "2024/09/12",
+          messages: [
+            { time: "15:40", sender: "小明", content: "小雅，我看到你手機的訊息了，保險套、潤滑液？你當我是笨蛋嗎？" },
+            { time: "15:45", sender: "小雅", content: "你偷看我手機？！那是派對道具，我跟你解釋過了！" },
+            { time: "15:50", sender: "小明", content: "解釋？誰會信這種鬼話？我看你是心虛了吧！" },
+            { time: "15:55", sender: "小雅", content: "你憑什麼這樣說我？你自己不也常跟其他女生曖昧聊天？" },
+            { time: "16:00", sender: "小明", content: "別扯開話題！我受夠了，分手吧！" },
+            { time: "16:05", sender: "小雅", content: "…好，分就分。你永遠只會相信你想信的。" } //,
+            // { time: "16:10", system: true, content: "(您已被 小雅 封鎖)" }
+          ]
+        }
+      ];
+
+      // 登入驗證
+      loginBtn.addEventListener('click', function () {
+        if (passwordInput.value === PASSWORD) {
+          loginContainer.style.display = 'none';
+          chatContainer.style.display = 'flex';
+          renderMessages();
+          // 自動滾動到底部
+          setTimeout(() => {
+            chatBody.scrollTop = chatBody.scrollHeight;
+          }, 100);
+        } else {
+          loginError.style.display = 'block';
+          setTimeout(() => {
+            loginError.style.display = 'none';
+          }, 2000);
+        }
+      });
+
+      // 按回車鍵也可登入
+      passwordInput.addEventListener('keypress', function (event) {
+        if (event.key === 'Enter') {
+          loginBtn.click();
+        }
+      });
+
+      // 渲染聊天訊息
+      function renderMessages() {
+        chatBody.innerHTML = '';
+
+        messages.forEach(day => {
+          // 新增日期分隔線
+          const dateDiv = document.createElement('div');
+          dateDiv.className = 'date-divider';
+          dateDiv.textContent = day.date;
+          chatBody.appendChild(dateDiv);
+
+          // 為每一天的訊息分組
+          let currentSender = null;
+          let currentGroup = null;
+
+          day.messages.forEach(msg => {
+            if (msg.system) {
+              // 系統訊息如被封鎖
+              const blockDiv = document.createElement('div');
+              blockDiv.className = 'blocked-notice';
+              blockDiv.textContent = msg.content;
+              chatBody.appendChild(blockDiv);
+              return;
+            }
+
+            // 判斷是否需要創建新的訊息群組
+            if (msg.sender !== currentSender) {
+              currentSender = msg.sender;
+              currentGroup = document.createElement('div');
+              currentGroup.className = `message-group ${msg.sender === '小明' ? 'sent' : 'received'}`;
+
+              // 添加發送者名稱 (只在接收的訊息顯示)
+              if (msg.sender !== '小明') {
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'message-sender';
+                senderDiv.textContent = msg.sender;
+                currentGroup.appendChild(senderDiv);
+              }
+
+              chatBody.appendChild(currentGroup);
+            }
+
+            // 創建訊息內容
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${msg.sender === '小明' ? 'sent' : 'received'}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = msg.content;
+            messageDiv.appendChild(contentDiv);
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = msg.time;
+            messageDiv.appendChild(timeDiv);
+
+            currentGroup.appendChild(messageDiv);
+          });
+        });
+      }
+
+      // 發送訊息
+      sendBtn.addEventListener('click', function () {
+        if (messageSent || messageInput.value.trim() === '') return;
+
+        const now = new Date();
+        const hour = now.getHours().toString().padStart(2, '0');
+        const minute = now.getMinutes().toString().padStart(2, '0');
+        const timeStr = `${hour}:${minute}`;
+
+        // 添加當前日期（如果當天沒有訊息）
+        const today = `${now.getFullYear()}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getDate().toString().padStart(2, '0')}`;
+        let dayExists = false;
+
+        for (let i = 0; i < messages.length; i++) {
+          if (messages[i].date === today) {
+            dayExists = true;
+            messages[i].messages.push({
+              time: timeStr,
+              sender: "小明",
+              content: messageInput.value
+            });
+            break;
+          }
+        }
+
+        if (!dayExists) {
+          messages.push({
+            date: today,
+            messages: [{
+              time: timeStr,
+              sender: "小明",
+              content: messageInput.value
+            }]
+          });
+        }
+
+        // 重新渲染訊息
+        renderMessages();
+
+        // 顯示發送成功提示
+        messageSentNotice.style.display = 'block';
+        setTimeout(() => {
+          messageSentNotice.style.display = 'none';
+        }, 2000);
+
+        // 清空輸入欄
+        messageInput.value = '';
+
+        // 禁用發送按鈕（防止多次發送）
+        messageSent = true;
+        sendBtn.disabled = true;
+
+        // 自動滾動到底部
+        chatBody.scrollTop = chatBody.scrollHeight;
+      });
+
+      // // 監聽輸入框，調整高度
+      // messageInput.addEventListener('input', function () {
+      //   this.style.height = 'auto';
+      //   this.style.height = (this.scrollHeight) + 'px';
+      // });
+
+      // 初始化時調整一次高度
+      setTimeout(() => {
+        messageInput.style.height = 'auto';
+        messageInput.style.height = (messageInput.scrollHeight) + 'px';
+      }, 0);
+    });
+  </script>
+</body>
+
+</html>
